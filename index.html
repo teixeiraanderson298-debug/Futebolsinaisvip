@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SinalVIP Futebol</title>
+<meta name="theme-color" content="#0b1220">
+
+<style>
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,Segoe UI,Roboto;
+  background:#070b14;
+  color:#fff;
+}
+header{
+  background:#0b1220;
+  padding:14px;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+header h1{margin:0;font-size:16px}
+.tabs{display:flex;gap:8px;margin-top:10px}
+.tab{
+  padding:8px 12px;
+  background:#111c33;
+  border-radius:10px;
+  font-weight:bold;
+  font-size:13px;
+  cursor:pointer;
+}
+.tab.active{background:#00e38c;color:#000}
+.container{padding:14px}
+.card{
+  background:#0f1a2f;
+  padding:14px;
+  border-radius:14px;
+  margin-bottom:12px;
+}
+.match{
+  border-bottom:1px solid #1f2b44;
+  padding-bottom:10px;
+  margin-bottom:10px;
+}
+.match:last-child{border:none}
+.badge{
+  display:inline-block;
+  padding:4px 8px;
+  font-size:11px;
+  border-radius:8px;
+  background:#1f2b44;
+}
+.vip{background:#ffcc00;color:#000}
+.btn{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  font-weight:bold;
+  margin-top:8px;
+}
+.btn-primary{background:#00e38c;color:#000}
+input{
+  width:100%;
+  padding:10px;
+  border-radius:10px;
+  border:none;
+  margin-top:8px;
+}
+.whatsapp{
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  background:#25d366;
+  color:#fff;
+  padding:14px;
+  border-radius:50%;
+  font-size:22px;
+  text-decoration:none;
+  z-index:20;
+}
+.footer{
+  text-align:center;
+  font-size:11px;
+  opacity:.6;
+  padding:12px;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>⚽ SinalVIP Futebol</h1>
+  <div class="tabs">
+    <div class="tab active" data-tab="games">Jogos</div>
+    <div class="tab" data-tab="vip">Sinais VIP</div>
+    <div class="tab" data-tab="viparea">🔒 Seja VIP</div>
+  </div>
+</header>
+
+<div class="container" id="content">Carregando jogos reais...</div>
+
+<a class="whatsapp" href="https://wa.me/5517996534170" target="_blank">💬</a>
+
+<div class="footer">
+Este aplicativo tem caráter informativo. Não garantimos resultados financeiros.
+</div>
+
+<script>
+const API_KEY = "d64edd642b2c23ae92925c20baf9e35c";
+const VIP_PASSWORD = "vip1990";
+let tab = "games";
+let fixtures = [];
+
+document.querySelectorAll(".tab").forEach(t=>{
+  t.onclick=()=>{
+    document.querySelectorAll(".tab").forEach(x=>x.classList.remove("active"));
+    t.classList.add("active");
+    tab=t.dataset.tab;
+    render();
+  }
+});
+
+function isVIP(){
+  return localStorage.getItem("VIP_ACCESS")==="true";
+}
+
+async function loadGames(){
+  const today = new Date().toISOString().slice(0,10);
+  const res = await fetch(
+    `https://v3.football.api-sports.io/fixtures?date=${today}`,
+    { headers:{ "x-apisports-key": API_KEY } }
+  );
+  const data = await res.json();
+  fixtures = data.response || [];
+  render();
+}
+
+function render(){
+  const c = document.getElementById("content");
+  c.innerHTML = "";
+
+  if(tab==="games"){
+    fixtures.slice(0,8).forEach(f=>{
+      c.innerHTML+=`
+      <div class="card match">
+        <span class="badge">${f.league.name}</span><br><br>
+        <b>${f.teams.home.name} x ${f.teams.away.name}</b><br>
+        <small>${new Date(f.fixture.date).toLocaleString("pt-BR")}</small>
+        <p>Sinal FREE: Over 1.5 gols</p>
+      </div>`;
+    });
+  }
+
+  if(tab==="vip"){
+    if(!isVIP()){
+      c.innerHTML="<div class='card'>🔒 Assine para ver todos os sinais VIP</div>";
+      return;
+    }
+    fixtures.forEach(f=>{
+      c.innerHTML+=`
+      <div class="card match">
+        <span class="badge vip">VIP</span><br><br>
+        <b>${f.teams.home.name} x ${f.teams.away.name}</b>
+        <p>Sinal VIP: Vitória ${f.teams.home.name}</p>
+      </div>`;
+    });
+  }
+
+  if(tab==="viparea"){
+    c.innerHTML=`
+    <div class="card">
+      <h2>🔥 Área VIP</h2>
+      <p>Desbloqueie todos os sinais premium.</p>
+      <h3>R$ 19,90</h3>
+
+      <a href="https://mpago.li/17S2rx1" target="_blank">
+        <button class="btn btn-primary">💳 Assinar VIP</button>
+      </a>
+
+      <hr style="margin:16px 0">
+
+      <h3>🔑 Já é VIP?</h3>
+      <input id="pass" placeholder="Digite a senha VIP">
+      <button class="btn" onclick="unlock()">Desbloquear</button>
+      <p id="msg"></p>
+    </div>`;
+  }
+}
+
+function unlock(){
+  const p=document.getElementById("pass").value;
+  const m=document.getElementById("msg");
+  if(p===VIP_PASSWORD){
+    localStorage.setItem("VIP_ACCESS","true");
+    m.style.color="#00e38c";
+    m.innerText="✅ VIP liberado!";
+  }else{
+    m.style.color="red";
+    m.innerText="❌ Senha incorreta";
+  }
+}
+
+loadGames();
+</script>
+
+</body>
+</html>
